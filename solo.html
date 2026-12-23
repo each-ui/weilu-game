@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>圍爐大作戰・自己玩</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.prog{display:flex;gap:4px;margin:0;padding:0;list-style:none;flex-wrap:wrap}
+.prog li{font-size:13px;padding:2px 10px;border-radius:99px;background:#ffffff22;color:#fbe9e6}
+.prog li.on{background:var(--gold);color:#3a0e0b;font-weight:700}
+.prog li.done{background:#ffffff44;color:#fff}
+.nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:24px;padding-top:16px}
+.pick4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+@media(max-width:700px){.pick4{grid-template-columns:1fr}}
+.fc{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center;text-align:start;background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:10px;font:inherit;cursor:pointer;width:100%}
+.fc:hover{border-color:var(--red)}
+.fc .pic{background:#fff3dc;border-radius:10px;overflow:hidden}.fc .pic svg{display:block;width:100%;height:auto}
+.fc b{font:900 20px "Noto Serif TC",serif;color:var(--rt);display:block}
+.fc small{color:var(--mut)}
+.fc .done{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;color:var(--ok)}
+.twl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.twl span{font-size:13px;border-radius:99px;padding:2px 10px;background:var(--soft)}
+.twl span.on{background:var(--gold);font-weight:700}
+</style>
+</head>
+<body>
+<div class="top"><div class="w"><b>圍爐大作戰・自己玩</b><ol class="prog" id="prog"></ol></div></div>
+<main id="main"></main>
+<script src="data.js"></script>
+<script src="solo.js"></script>
+</body>
+</html>
