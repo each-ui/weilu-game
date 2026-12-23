@@ -1,8 +1,8 @@
 /* 單機自玩版：不連線，自己選家庭、自己揭曉答案、自己換關 */
 {
 const $=s=>document.querySelector(s);
-const LS='weilu-solo-v1';
-const fresh=(fam=-1,done=[])=>({fam,stage:fam<0?0:1,sort:{},sortRev:false,tw:-1,seen:[],twSel:[],twRev:false,pick:null,pickRev:false,done});
+const LS='weilu-solo-v2';try{localStorage.removeItem('weilu-solo-v1')}catch(e){}
+const fresh=(fam=-1)=>({fam,stage:fam<0?0:1,sort:{},sortRev:false,tw:-1,seen:[],twSel:[],twRev:false,pick:null,pickRev:false});
 let S=(()=>{try{return {...fresh(),...JSON.parse(localStorage.getItem(LS))}}catch(e){return fresh()}})();
 let sel=null;
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
@@ -18,9 +18,9 @@ function vChoose(){
     <div class="steps"><span class="on">1 定義問題</span><span>2 分解</span><span>3 排序</span><span>4 計畫</span><span>5 分析</span><span>6 統合</span><span>7 溝通</span></div>
     <p>七步驟裡，<b>第一步「定義問題」是書中最強調、也最常被跳過的一步</b>。選一個私銀家辦客戶的家庭，把「如何準備年菜？」定義清楚。每一關都由你自己揭曉答案、自己按下一關，四個家庭可以輪流玩，看看不同的組合。</p></div>
     <div>${tableSVG()}</div></div></section>
-    <div class="w stage"><h2>選一個家庭</h2><p class="lead">也可以按「隨機抽一個」。玩過的家庭會打勾。</p>
+    <div class="w stage"><h2>選一個家庭</h2><p class="lead">也可以按「隨機抽一個」。</p>
     <div class="row"><button id="rand">隨機抽一個</button></div>
-    <div class="pick4">${FAM.map((f,i)=>`<button class="fc" data-f="${i}"><span class="pic">${famSVG(i)}</span><span><b>${f.n}</b><small>${f.p} 人・你扮演 ${f.role}</small>${S.done.includes(i)?'<br><span class="done">✓ 玩過了</span>':''}</span></button>`).join('')}</div></div>`;
+    <div class="pick4">${FAM.map((f,i)=>`<button class="fc" data-f="${i}"><span class="pic">${famSVG(i)}</span><span><b>${f.n}</b><small>${f.p} 人・你扮演 ${f.role}</small></span></button>`).join('')}</div></div>`;
 }
 function vFam(f){
   return `<h2>第一關：你們家</h2><div class="fam"><div class="pic">${famSVG(S.fam)}</div><div class="tx"><span class="pp">${f.p} 人</span><h3>${f.n}</h3><p>${f.d}</p><span class="role">你扮演：${f.role}</span></div></div>
@@ -76,7 +76,7 @@ function vSummary(f){
    <h3 style="margin-top:22px">得分 <span class="score">${s.total}</span></h3>
    <p class="note">牌卡 ${s.sort} 分・突發狀況 ${s.tw} 分・問題敘述 ${s.pick} 分（沒有揭曉的關卡不計分）</p>
    <h3 style="margin-top:22px">換一個家庭試試</h3>
-   <div class="pick4">${others.map(i=>`<button class="fc" data-f="${i}"><span class="pic">${famSVG(i)}</span><span><b>${FAM[i].n}</b><small>${FAM[i].p} 人</small>${S.done.includes(i)?'<br><span class="done">✓ 玩過了</span>':''}</span></button>`).join('')}</div>
+   <div class="pick4">${others.map(i=>`<button class="fc" data-f="${i}"><span class="pic">${famSVG(i)}</span><span><b>${FAM[i].n}</b><small>${FAM[i].p} 人</small></span></button>`).join('')}</div>
    ${nav(true,'',`<button class="ghost" id="replay">重玩這個家庭</button><button class="ghost" id="home">回到首頁</button>`)}`;
 }
 function render(){
@@ -85,8 +85,8 @@ function render(){
   if(!f){$('#main').innerHTML=vChoose();return}
   $('#main').innerHTML=`<div class="w stage">${[,vFam,vSort,vTwist,vPick,vSummary][sg](f)}</div>`;
 }
-function go(n){S.stage=n;sel=null;if(n===5&&!S.done.includes(S.fam))S.done.push(S.fam);save();render();scrollTo(0,0)}
-function startFam(i){S=fresh(i,S.done);sel=null;save();render();scrollTo(0,0)}
+function go(n){S.stage=n;sel=null;save();render();scrollTo(0,0)}
+function startFam(i){S=fresh(i);sel=null;save();render();scrollTo(0,0)}
 function drawTw(f){const left=f.tw.map((x,i)=>i).filter(i=>!S.seen.includes(i));const i=left[Math.floor(Math.random()*left.length)];S.tw=i;S.seen.push(i);S.twSel=[];S.twRev=false}
 
 document.addEventListener('click',e=>{
