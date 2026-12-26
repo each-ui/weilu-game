@@ -3,8 +3,11 @@
 {
 const $=s=>document.querySelector(s);
 const LS='weilu-player2-'+NET.ROOM;
-let ST=null,sel=null,lastKey='',shufUntil=0,upKey='';
-const fresh=(gid,round)=>({gid,round,drawReq:0,sort:{},sortSent:false,tw:[-1,-1],twSel:[[],[]],twSent:[false,false],pick:null,pickSent:false,auto:{},at:0});
+let ST=null,sel=null,lastKey='',shufUntil=0,upKey='',pend='',gMsg='',gWait=0;
+const CID=(()=>{try{let c=localStorage.getItem('weilu-cid');if(!c){c='c'+Math.random().toString(36).slice(2,12);localStorage.setItem('weilu-cid',c)}return c}catch(e){return 'c'+Math.random().toString(36).slice(2,12)}})();
+const claimOf=g=>ST?.claim?.[g];
+const myClaim=()=>Object.keys(ST?.claim||{}).find(k=>ST.claim[k]===CID)||'';
+const fresh=(gid,round)=>({gid,cid:CID,round,drawReq:0,sort:{},sortSent:false,tw:[-1,-1],twSel:[[],[]],twSent:[false,false],pick:null,pickSent:false,auto:{},at:0});
 let me=(()=>{try{const d=JSON.parse(localStorage.getItem(LS));if(d&&Array.isArray(d.tw))return d}catch(e){}return fresh('',0)})();
 
 const rev=n=>!!ST?.rev?.[n];
@@ -15,7 +18,7 @@ function setSent(n){if(n===2)me.sortSent=true;else if(n===3)me.twSent[0]=true;el
 const locked=n=>rev(n)||timeUp(n)||sentOf(n);
 let pushT=0;
 function save(){try{localStorage.setItem(LS,JSON.stringify(me))}catch(e){}}
-function push(){save();clearTimeout(pushT);pushT=setTimeout(()=>{if(!me.gid||!ST)return;me.at=Date.now();save();NET.pub('g/'+me.gid,me)},250)}
+function push(){save();clearTimeout(pushT);pushT=setTimeout(()=>{if(!me.gid||!ST||myClaim()!==me.gid)return;me.at=Date.now();save();NET.pub('g/'+me.gid,me)},250)}
 
 /* ---------- 共用區塊 ---------- */
 function meta(n,f){return `<div class="meta">${DUR[n]?`<span>${durTxt(n)}</span>`:''}${f&&stagePts(n,f)?`<span>${stagePts(n,f)}</span>`:''}${DUR[n]&&!started(n)&&!rev(n)?'<span class="note" style="background:none">主持人按「開始」後才計時</span>':''}</div>`}
@@ -26,7 +29,10 @@ function lockMsg(n){
   return '';
 }
 function vGroup(title){
-  return `<h3 style="margin-top:18px">${title}</h3><div class="grp">${GROUPS.map(g=>`<button class="${me.gid===g.id?'on':''}" data-g="${g.id}" aria-pressed="${me.gid===g.id}">${g.n}</button>`).join('')}</div>`;
+  const cur=pend||me.gid;
+  return `<h3 style="margin-top:18px">${title}</h3><div class="grp">${GROUPS.map(g=>{const c=claimOf(g.id),mine=c===CID,taken=c&&!mine;
+    return `<button class="${cur===g.id?'on':''} ${taken?'taken':''}" data-g="${g.id}" aria-pressed="${cur===g.id}" ${taken?'aria-disabled="true"':''}>${g.n}${taken?'<small>已被選走</small>':mine?'<small>✓ 你們的組</small>':''}</button>`}).join('')}</div>
+   <div class="row"><button id="gSend" ${pend&&pend!==me.gid?'':'disabled'}>送出組別</button><span class="gmsg ${/被別人/.test(gMsg)?'bad':''}" role="status">${esc(gMsg|| (me.gid?`你們是「${GN[me.gid]}」`:'先點一個組別，再按「送出組別」'))}</span></div>`;
 }
 function vIntro(){
   return `<section class="hero"><div class="w">
@@ -156,8 +162,15 @@ function tick(){
 document.addEventListener('click',e=>{
   const g=s=>e.target.closest(s);let x;
   if(x=g('[data-g]')){
-    const id=x.dataset.g;if(id===me.gid)return;
-    me=fresh(id,ST?.round||0);sel=null;push();render();return;
+    const id=x.dataset.g,c=claimOf(id);
+    if(c&&c!==CID){pend='';gMsg=`「${GN[id]}」已被別人選走，請選擇自己的組別。`;return render()}
+    pend=id===me.gid?'':id;gMsg='';return render();
+  }
+  if(g('#gSend')&&pend){
+    if(!ST){gMsg='還在連線主持人，請稍候再按。';return render()}
+    NET.pub('j/'+CID,{cid:CID,gid:pend,round:ST.round,at:Date.now()});
+    gMsg='送出中…';clearTimeout(gWait);gWait=setTimeout(()=>{if(pend){gMsg='還沒收到主持人確認，請再按一次「送出組別」。';render()}},7000);
+    return render();
   }
   if(!ST)return;
   const f=FAM[ST.fam?.[me.gid]],sg=ST.stage|0;
@@ -189,8 +202,11 @@ document.addEventListener('keydown',e=>{
 function onState(t,d){
   if(typeof d.v!=='number'||(ST&&d.v<=ST.v))return;
   const prev=ST;ST=d;ST.fam=ST.fam||{};ST.rev=ST.rev||{};
-  if(me.round!==ST.round){me=fresh(me.gid,ST.round);sel=null;save();if(me.gid)push()}
-  const key=JSON.stringify([ST.round,ST.stage,ST.fam,ST.rev,ST.tStage,ST.endAt]);
+  const mine=myClaim();
+  if(me.round!==ST.round||mine!==me.gid){if(me.gid&&!mine&&!pend)gMsg='組別已重新開放，請重新選擇你們的組別。';me=fresh(mine,ST.round);sel=null;save();if(mine)push()}
+  if(pend&&pend===mine){pend='';gMsg=`✓ 已加入「${GN[mine]}」`;clearTimeout(gWait)}
+  else if(pend&&claimOf(pend)&&claimOf(pend)!==CID){gMsg=`「${GN[pend]}」已被別人選走，請選擇自己的組別。`;pend='';clearTimeout(gWait)}
+  const key=JSON.stringify([ST.round,ST.stage,ST.fam,ST.rev,ST.tStage,ST.endAt,ST.claim]);
   if(key!==lastKey||!prev){lastKey=key;if(prev&&prev.stage!==ST.stage)sel=null;render()}
   tick();
 }
@@ -201,7 +217,7 @@ function onGroup(t,d){
 injectDefs();render();
 NET.sub('state',onState);
 NET.connect(n=>{if(!ST)$('#stName').textContent=n>0?'等待主持人…':n<0?'無法載入連線元件':'連線中…'});
-NET.onConnect(()=>{if(me.gid&&ST){NET.pub('g/'+me.gid,me)}});
+NET.onConnect(()=>{if(me.gid&&ST&&myClaim()===me.gid){NET.pub('g/'+me.gid,me)}});
 let subbed='';
 setInterval(()=>{tick();if(me.gid&&subbed!==me.gid){subbed=me.gid;NET.sub('g/'+me.gid,onGroup)}},500);
 }

@@ -182,3 +182,7 @@ th{background:var(--red);color:#fff}
 .mbtn{flex:none;background:var(--gold);color:#3a0e0b;border-color:var(--gold);min-height:40px;padding:4px 14px;font-size:15px}
 .mbtn.off{background:transparent;color:#fff;border-color:#ffffff88}
 .top .cd~.mbtn{margin-inline-start:4px}
+.grp button{flex-direction:column;gap:0;line-height:1.2}
+.grp button small{font-size:12px;font-weight:700}
+.grp button.taken{background:#eee6e4;color:#8a7f7d;border-color:#cfc3c0;cursor:not-allowed}
+.gmsg{font-weight:700;color:var(--ok)}.gmsg.bad{color:var(--bad)}

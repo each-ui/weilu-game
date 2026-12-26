@@ -3,8 +3,9 @@
 const $=s=>document.querySelector(s);
 const LS='weilu-host2-'+NET.ROOM;
 const PLAYER_URL=new URL('./',location.href).href+(NET.ROOM!=='main'?'?room='+NET.ROOM:'');
-const blank=()=>({round:Date.now(),stage:0,endAt:0,tStage:-1,fam:{},rev:{},v:0});
+const blank=()=>({round:Date.now(),stage:0,endAt:0,tStage:-1,fam:{},rev:{},claim:{},relAt:{},v:0});
 let ST=(()=>{try{const d=JSON.parse(localStorage.getItem(LS));if(d&&'tStage' in d)return d}catch(e){}return null})()||blank();
+ST.claim=ST.claim||{};ST.relAt=ST.relAt||{};
 let G={},resetArm=0,focus='',upKey='';
 const ids=GROUPS.map(g=>g.id);
 const NOTES=[
@@ -113,6 +114,11 @@ function summary(){
    ${cmpHTML()}`;
 }
 
+function joinBox(){
+  const n=ids.filter(id=>ST.claim[id]).length;
+  return `<div class="joinbox"><h3>加入狀況 <span>${n} / ${ids.length} 組</span></h3><ul>${ids.map(id=>{const on=!!ST.claim[id];
+    return `<li class="${on?'y':''}"><b>${GN[id]}</b><span>${on?'✓ 已加入':'等待加入…'}</span>${on?`<button class="rel" data-rel="${id}" title="換手機或選錯組時，讓這組可以重新被選">重新開放</button>`:''}</li>`}).join('')}</ul></div>`;
+}
 function dash(){
   const sg=ST.stage;
   if(sg===0)return `<section class="hero hhero"><div class="w">
@@ -121,10 +127,9 @@ function dash(){
     <p>七步驟裡，<b>第一步「定義問題」是書中最強調、也最常被跳過的一步</b>：問題定義錯了，後面分析得再漂亮也是白做。今天每組扮演一個私銀家辦客戶的家庭，練習把「如何準備年菜？」定義清楚。</p>
     ${GAME_LIST()}
     <p style="font-size:14px">計分：${RULES}</p></div>
-    <div>${tableSVG()}</div></div></section>
+    <div>${joinBox()}${tableSVG()}</div></div></section>
     <div class="link"><div class="note">玩家連結（傳給各組）</div><code>${esc(PLAYER_URL)}</code><button class="ghost" id="copy">複製玩家連結</button><span class="note" id="copyMsg" role="status"></span><span class="note">這是主持人頁，請勿分享此頁網址。</span></div>
-    <h3 style="margin-top:16px">加入狀況</h3>
-    <div class="g4">${ids.map(id=>card(id,G[id]?'<span class="tag y">✓ 已加入</span>':'<span class="tag n">等待加入…</span>')).join('')}</div>`;
+`;
   if(sg===1){
     const none=ids.filter(id=>ST.fam[id]==null);
     return `<h2>第一關：抽家庭</h2>${none.length?`<div class="row"><button class="ghost" id="drawAll">幫未抽的組抽（${none.map(i=>GN[i]).join('、')}）</button></div>`:''}
@@ -182,6 +187,7 @@ document.addEventListener('click',e=>{
   if(g('#tmStop')){ST.endAt=0;ST.tStage=-1;return pub()}
   if(g('#reveal')&&REV_ST.includes(ST.stage)){ST.rev[ST.stage]=!ST.rev[ST.stage];return pub()}
   if(x=g('[data-fc]')){focus=x.dataset.fc;return renderAll()}
+  if(x=g('[data-rel]')){const id=x.dataset.rel;delete ST.claim[id];ST.relAt[id]=Date.now();delete G[id];return pub()}
   if(g('#drawAll')){ids.forEach(id=>assign(id));return pub()}
   if(g('#copy')){navigator.clipboard?.writeText(PLAYER_URL).then(()=>$('#copyMsg').textContent='已複製',()=>$('#copyMsg').textContent='請手動選取複製');return}
   if(g('#reset')){
@@ -193,10 +199,19 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- network ---------- */
-NET.sub('state',(t,d)=>{if(typeof d.v==='number'&&d.v>ST.v&&'tStage' in d){ST=d;ST.fam=ST.fam||{};ST.rev=ST.rev||{};save();renderAll()}});
+NET.sub('state',(t,d)=>{if(typeof d.v==='number'&&d.v>ST.v&&'tStage' in d){ST=d;ST.fam=ST.fam||{};ST.rev=ST.rev||{};ST.claim=ST.claim||{};ST.relAt=ST.relAt||{};save();renderAll()}});
+/* 玩家送出組別：先到先得，同一組只能有一支手機 */
+NET.sub('j/+',(t,d)=>{
+  const gid=d.gid;if(d.round!==ST.round||!d.cid||(gid&&!GN[gid]))return;
+  if(gid&&d.at<=(ST.relAt[gid]||0))return;
+  if(gid&&ST.claim[gid]===d.cid)return;
+  if(gid&&ST.claim[gid])return pub();
+  for(const k in ST.claim)if(ST.claim[k]===d.cid){delete ST.claim[k];delete G[k]}
+  if(gid)ST.claim[gid]=d.cid;pub();
+});
 let rT=0;
 NET.sub('g/+',(t,d)=>{
-  const gid=t.slice(2);if(!GN[gid]||d.round!==ST.round||!Array.isArray(d.tw))return;
+  const gid=t.slice(2);if(!GN[gid]||d.round!==ST.round||!Array.isArray(d.tw)||!d.cid||d.cid!==ST.claim[gid])return;
   if(G[gid]&&!(d.at>G[gid].at))return;
   G[gid]=d;
   if(d.drawReq&&ST.fam[gid]==null&&!timeUp(1)&&assign(gid))return pub();
