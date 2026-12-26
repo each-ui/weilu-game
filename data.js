@@ -261,7 +261,7 @@ function tableSVG(o={}){
     <circle cx="220" cy="208" r="58" fill="#fff8ea" stroke="#f2c14e" stroke-width="3"/>
     <circle cx="220" cy="208" r="47" fill="none" stroke="#c7392f" stroke-width="1.5"/>
     <text x="220" y="202" text-anchor="middle" font-family="Noto Serif TC,serif" font-weight="900" font-size="19" fill="#a81d17">問題敘述</text>
-    <text x="220" y="226" text-anchor="middle" font-size="12" fill="#6d3b35">我們要解決什麼？</text>
+    <text x="220" y="226" text-anchor="middle" font-size="12" font-weight="700" fill="#6d3b35">如何準備年菜？</text>
     ${per}</svg>`;
 }
 const twIcon=t=>t.d?`<svg viewBox="0 0 100 100"><use href="#${DISH[t.d][1]}"/></svg>`:`<svg viewBox="-30 -72 60 76">${fig(0,0,1,t.p.o)}</svg>`;
