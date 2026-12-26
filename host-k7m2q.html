@@ -26,7 +26,7 @@ button.on.gold,.ctl button.mu.on{background:var(--gold);color:#3a0e0b;border-col
 @media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.g4{grid-template-columns:1fr}.link{grid-template-columns:1fr}}
 .gc{background:#fff;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
-.gc header{background:var(--red);color:#fff;display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;padding:8px 12px}
+.gc header{background:var(--red);color:#fff;display:grid;gap:10px;align-items:center;padding:8px 12px}
 .gc header svg{width:72px;height:46px;background:#fff3dc;border-radius:8px}
 .gc header b{font:900 20px "Noto Serif TC",serif;color:var(--gold);display:block}
 .gc .bd{padding:10px 12px;display:grid;gap:8px;font-size:15px}
@@ -44,15 +44,46 @@ button.on.gold,.ctl button.mu.on{background:var(--gold);color:#3a0e0b;border-col
 .chips span.miss{border:1.5px dashed var(--ok);color:var(--ok)}
 .notes{background:#fff7e0;border-radius:12px;padding:12px 16px;margin-top:20px;font-size:15px}
 .notes b{color:var(--rt)}
+.gc header{grid-template-columns:72px minmax(0,1fr) auto}
+.gc .hs{background:var(--gold);color:#3a0e0b;border-radius:10px;padding:4px 10px;font-size:15px;white-space:nowrap}
+.gc .hs b{font:900 22px "Noto Serif TC",serif;color:var(--rt);display:inline}
+.gc .tag.w{color:#b26a00}
+.pbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:12px 16px;margin-top:10px}
+.pbar b{font:900 24px "Noto Serif TC",serif;color:var(--rt)}
+.revd{display:inline-block;background:#e3f4ec;color:var(--ok);font-weight:700;border-radius:99px;padding:4px 14px}
+.agg{background:#fff7e0;border:1.5px solid #ecd38a;border-radius:14px;padding:14px 18px;margin:14px 0}
+.agg h3{color:var(--rt);margin-bottom:6px}
+.agg table{max-width:620px;margin:8px 0;background:#fff}
+.agg tr.hot td{background:#fde7e5;font-weight:700;color:var(--bad)}
+.focus{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 4px}
+.focus .lab{font-size:13px;font-weight:700;color:var(--mut)}
+.focus button{min-height:38px;padding:3px 14px;background:#fff;color:var(--ink);border-color:var(--line);font-weight:500}
+.focus button.on{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
+.rv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:10px}
+.rv.one{grid-template-columns:1fr}
+.rv.one .gc .bd{font-size:17px}
+@media(max-width:900px){.rv{grid-template-columns:1fr}}
+.rt{font-size:14px}.rt th{font-size:13px;padding:6px 8px}.rt td{padding:6px 8px}
+.rt tr.bad td{background:#fff1ef}.rt tr.bad td:first-child{color:var(--bad);font-weight:700}
+.rt tr.ok td{color:#40524a}
+.rv.one .rt{font-size:16px}
+.bsx{font-size:11px;font-weight:700;color:var(--bs);border:1px dashed var(--bs);border-radius:99px;padding:0 6px}
+.ans{display:grid;gap:6px}.ans .lab{display:inline-block;min-width:5em;font-size:13px;font-weight:700;color:var(--mut)}
+.ch{display:inline-block;border-radius:99px;padding:2px 12px;margin:2px;font-weight:700;font-size:14px}
+.ch.ok{background:#e3f4ec;color:var(--ok)}.ch.bad{background:#fde7e5;color:var(--bad)}.ch.key{background:var(--ok);color:#fff}
+.stbox{border-radius:10px;padding:10px 12px;line-height:1.9}.stbox.ok{background:#eef8f3}.stbox.bad{background:#fff6f5}
+h4.sub{margin:6px 0 0;color:var(--rt);font-size:15px}
+.gc .sheet{grid-template-columns:repeat(2,minmax(0,1fr))}.rv.one .gc .sheet{grid-template-columns:repeat(3,minmax(0,1fr))}
+.board-t{max-width:900px;margin:10px 0}.board-t td,.board-t th{text-align:center}.board-t td:nth-child(2){text-align:start}
+.board-t .tot{font:900 24px "Noto Serif TC",serif;color:var(--rt)}
 </style>
 </head>
 <body>
-<div class="top"><div class="w"><b>圍爐大作戰・主持人</b><span class="st" id="stName"></span><span class="who" id="net">連線中…</span><span class="cd" id="cd"></span></div></div>
+<div class="top"><div class="w"><b>圍爐大作戰・主持人</b><span class="st" id="stName"></span><span class="who" id="net">連線中…</span><span class="cd" id="cd"></span><button id="mBtn" class="mbtn" data-vol="0.4" aria-pressed="false" aria-label="背景音樂開關">♪ 音樂</button></div></div>
 <div class="ctl"><div class="w">
   <div class="r tabs"><span class="lab">關卡</span><span id="tabs"></span><button class="ghost" id="prev">上一關</button><button id="next">下一關 ▶</button></div>
-  <div class="r"><span class="lab">計時</span><button class="ghost" data-tm="60">1 分</button><button class="ghost" data-tm="180">3 分</button><button class="ghost" data-tm="300">5 分</button><button class="ghost" id="tmStop">停止</button>
+  <div class="r"><span class="lab">計時</span><button id="tStart">▶ 開始計時</button><button class="ghost" id="tAdd">+30 秒</button><button class="ghost" id="tmStop">停止</button>
     <span class="lab" style="margin-inline-start:12px">答案</span><button class="ghost" id="reveal">揭曉答案</button>
-    <span class="lab" style="margin-inline-start:12px">音樂</span><button class="ghost mu" id="mBtn" aria-pressed="false">♪ 過年音樂</button><button class="ghost" id="mFileBtn">換歌</button><input type="file" id="mFile" accept="audio/*" hidden>
     <button class="ghost" id="reset" style="margin-inline-start:auto">重設遊戲</button></div>
 </div></div>
 <main class="w stage" id="main"></main>
@@ -61,5 +92,6 @@ button.on.gold,.ctl button.mu.on{background:var(--gold);color:#3a0e0b;border-col
 <script src="data.js"></script>
 <script src="net.js"></script>
 <script src="host.js"></script>
+<script src="music.js"></script>
 </body>
 </html>

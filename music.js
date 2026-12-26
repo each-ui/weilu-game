@@ -2,7 +2,7 @@
    瀏覽器不允許有聲音的自動播放時，會在玩家第一次點擊或按鍵時開始。
    右上角按鈕可開關。 */
 {
-const VOL=0.25;
+const VOL=+(document.getElementById("mBtn")?.dataset.vol||0.25);
 const a=new Audio('bgm.m4a');
 a.loop=true;a.preload='auto';a.volume=VOL;
 let want=true;
