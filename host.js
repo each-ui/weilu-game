@@ -8,9 +8,9 @@ let ST=(()=>{try{const d=JSON.parse(localStorage.getItem(LS));if(d&&'tStage' in 
 let G={},resetArm=0,focus='',upKey='';
 const ids=GROUPS.map(g=>g.id);
 const NOTES=[
- '說明遊戲名稱與規則，強調「定義問題」是七步驟裡最重要的一步。請各組用手機掃 QR Code、選好組別，下方會顯示已加入的組。',
+ '說明遊戲名稱與規則，強調「定義問題」是七步驟裡最重要的一步。把玩家連結傳給各組，請各組選好組別，下方會顯示已加入的組。',
  '按「開始計時」後各組抽家庭（1 分鐘），系統保證四組不重複。時間到還沒抽的組，系統會自動幫忙抽。抽完請各組唸一下自己的家庭故事。',
- '按「開始計時」（3 分鐘）。作答中只會看到哪組已送出；時間到各組自動交卷，再按「揭曉答案」。檢討時先看上方「最常放錯的格子」。',
+ '按「開始計時」（3 分鐘）。作答中會看到各組放了幾張、是否已送出；時間到各組自動交卷，再按「揭曉答案」。揭曉後上方是各組得分，下方是每組的對錯。',
  '第一張突發狀況（1 分鐘）：都是開飯前發生的事。每組選 2 格最需要改的。揭曉後點出：問題定義不是一次定案，有新資訊就回頭修正。',
  '第二張突發狀況（1 分鐘）：系統保證和第一張不重複。檢討時可以比較：菜的狀況和人的狀況，影響的格子有什麼不同？',
  '問題敘述（1 分鐘）：三句都已經加入各組的兩項調整。揭曉後，色塊標出 S.M.A.R.T. 各元素，紅色波浪線是有問題的地方。',
@@ -39,10 +39,17 @@ function status(id,n){
   if(timeUp(n))return '<span class="tag w">⏰ 時間到</span>';
   return '<span class="tag n">作答中…</span>';
 }
+function prog(id,n){
+  const g=G[id],f=F(id);if(!g||!f)return null;
+  if(n===2){const d=Object.keys(g.sort||{}).length;return {d,t:f.cards.length,l:`已放 ${d} / ${f.cards.length} 張`}}
+  if(n===3||n===4){const sl=TW_ST[n],drawn=(g.tw?.[sl]??-1)>=0,d=(g.twSel?.[sl]||[]).length;return {d,t:TW_PICK,l:drawn?`已抽卡・已選 ${d} / ${TW_PICK} 格`:'還沒抽卡'}}
+  if(n===5){const d=g.pick!=null?1:0;return {d,t:1,l:d?'已選好一句':'還沒選'}}
+  return null;
+}
 function playing(n){
   const done=ids.filter(id=>sentOf(G[id],n)).length,on=ids.filter(id=>G[id]&&F(id)).length;
-  return `<div class="pbar"><b>已送出 ${done} / ${on} 組</b><span class="note">作答中不顯示各組答案；${timeUp(n)?'時間到了，可以按「揭曉答案」。':'時間到或全部送出後，按「揭曉答案」。'}</span></div>
-   <div class="g4">${ids.map(id=>card(id,status(id,n))).join('')}</div>`;
+  return `<div class="pbar"><b>已送出 ${done} / ${on} 組</b><span class="note">作答中只顯示進度、不顯示各組答案；${timeUp(n)?'時間到了，可以按「揭曉答案」。':'時間到或全部送出後，按「揭曉答案」。'}</span></div>
+   <div class="g4">${ids.map(id=>{const p=prog(id,n);return card(id,status(id,n)+(p?`<div class="pg" role="progressbar" aria-valuemin="0" aria-valuemax="${p.t}" aria-valuenow="${p.d}"><i style="width:${p.d/p.t*100}%"></i></div><span class="pgl">${p.l}</span>`:''))}).join('')}</div>`;
 }
 function focusBar(){
   return `<div class="focus" role="group" aria-label="檢視範圍"><span class="lab">檢視</span>${[['','全部'],...GROUPS.map(g=>[g.id,g.n])].map(([k,n])=>`<button class="${focus===k?'on':''}" data-fc="${k}" aria-pressed="${focus===k}">${n}</button>`).join('')}</div>`;
@@ -50,17 +57,19 @@ function focusBar(){
 const shown=()=>ids.filter(id=>F(id)&&(!focus||focus===id));
 const rank=(rows,key)=>rows.slice().sort((a,b)=>b[key]-a[key]);
 
-/* ---------- 第二關檢討 ---------- */
-function aggSort(){
-  const a=Object.fromEntries(BOX.map(b=>[b.k,{k:b.k,miss:0,into:0}]));let tot=0;
-  ids.forEach(id=>{const f=F(id),g=G[id];if(!f)return;f.cards.forEach((c,i)=>{const p=g?.sort?.[i];if(p&&okAt(c,p))return;tot++;a[c.k].miss++;if(p)a[p].into++})});
-  const rows=rank(Object.values(a),'miss'),top=rows[0];
-  const per=ids.filter(F).map(id=>({id,bad:F(id).cards.length-sortPts(F(id),G[id]?.sort)/PTS.card})).sort((x,y)=>y.bad-x.bad);
-  return `<div class="agg"><h3>全場檢討重點</h3>
-   <p>全場共放錯 <b>${tot}</b> 張。${top&&top.miss?`最常放錯的是「<b>${BN[top.k]}</b>」的牌卡（${top.miss} 張），建議先檢討這一格。`:'大家都放對了！'}</p>
-   <table><thead><tr><th>工作表格子</th><th>應放這格卻放錯</th><th>被誤放進這格</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r===top&&r.miss?'hot':''}"><td>${BN[r.k]}</td><td>${r.miss} 張</td><td>${r.into} 張</td></tr>`).join('')}</tbody></table>
-   <p class="note">各組放錯張數：${per.map(p=>`${GN[p.id]} ${p.bad} 張`).join('、')}</p></div>`;
+/* ---------- 各組得分概要 ---------- */
+function stScore(id,n){
+  const f=F(id),g=G[id];
+  if(n===2)return {got:sortPts(f,g?.sort),max:sortMax(f)};
+  if(n===5)return {got:pickPts(f,g?.pick),max:PTS.pick};
+  const sl=TW_ST[n];return {got:twPts(f.tw[g?.tw?.[sl]],g?.twSel?.[sl]),max:twMax()};
 }
+function scoreSum(n){
+  const rows=ids.filter(F).map(id=>({id,...stScore(id,n)})).sort((a,b)=>b.got-a.got);
+  return `<div class="agg"><h3>各組得分</h3><div class="sbars">${rows.map(r=>`<div class="sb"><b>${GN[r.id]}</b><div class="t"><i style="width:${r.max?r.got/r.max*100:0}%"></i></div><span><b>${r.got}</b> / ${r.max} 分</span></div>`).join('')}</div><p class="note">${stagePts(n,FAM[0])}</p></div>`;
+}
+
+/* ---------- 第二關檢討 ---------- */
 function rvSort(id){
   const f=F(id),g=G[id],s=g?.sort||{},idx=f.cards.map((c,i)=>i);
   const ok=i=>s[i]&&okAt(f.cards[i],s[i]);
@@ -70,14 +79,6 @@ function rvSort(id){
 }
 
 /* ---------- 第三、四關檢討 ---------- */
-function aggTw(sl){
-  const a=Object.fromEntries(BOX.map(b=>[b.k,{k:b.k,miss:0,wrong:0}]));
-  ids.forEach(id=>{const f=F(id),g=G[id],t=f?.tw[g?.tw?.[sl]];if(!t)return;const sel=g.twSel?.[sl]||[];t.k.forEach(k=>{if(!sel.includes(k))a[k].miss++});sel.forEach(k=>{if(!t.k.includes(k))a[k].wrong++})});
-  const rows=rank(Object.values(a),'miss').filter(r=>r.miss||r.wrong),top=rows[0];
-  return `<div class="agg"><h3>全場檢討重點</h3>
-   <p>${top&&top.miss?`最常漏掉的格子是「<b>${BN[top.k]}</b>」（${top.miss} 組沒選到）。`:'各組都選中了建議的格子！'}</p>
-   ${rows.length?`<table><thead><tr><th>工作表格子</th><th>該選卻沒選</th><th>不該選卻選了</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r===top&&r.miss?'hot':''}"><td>${BN[r.k]}</td><td>${r.miss} 組</td><td>${r.wrong} 組</td></tr>`).join('')}</tbody></table>`:''}</div>`;
-}
 function rvTw(id,sl){
   const f=F(id),g=G[id],t=f.tw[g?.tw?.[sl]];
   if(!t)return card(id,'<span class="tag n">沒有抽卡</span>','<b>0</b> 分');
@@ -89,11 +90,6 @@ function rvTw(id,sl){
 }
 
 /* ---------- 第五關檢討 ---------- */
-function aggPick(){
-  const wrong=ids.filter(id=>{const f=F(id);return f&&!pickPts(f,G[id]?.pick)});
-  const by={};wrong.forEach(id=>{const s=F(id).st[G[id]?.pick];const k=s?s.miss:'沒選';by[k]=(by[k]||0)+1});
-  return `<div class="agg"><h3>全場檢討重點</h3><p>${wrong.length?`選錯的組：<b>${wrong.map(i=>GN[i]).join('、')}</b>。被騙的地方：${Object.entries(by).map(([k,v])=>k==='沒選'?`沒選 ${v} 組`:`少了 ${k}（${SMN[k]}）${v} 組`).join('、')}。`:'四組都選對了！'}</p></div>`;
-}
 function rvPick(id){
   const f=F(id),g=G[id],cl=onlineClauses(f,g),p=g?.pick,ch=f.st[p],best=f.st.find(x=>!x.miss),bi=f.st.indexOf(best);
   return card(id,`<div class="ans"><div><span class="lab">他們選</span>${ch?`<span class="ch ${ch.miss?'bad':'ok'}">${letter(f,p)} 句</span>`:'<span class="note">（沒選）</span>'}</div><div><span class="lab">正確答案</span><span class="ch key">${letter(f,bi)} 句</span></div></div>
@@ -119,10 +115,16 @@ function summary(){
 
 function dash(){
   const sg=ST.stage;
-  if(sg===0)return `<h2>開場：掃碼加入</h2>
-    <div class="link"><div class="qr" id="qr"></div><div><div class="note">玩家連結（請投影或貼到群組）</div><code>${esc(PLAYER_URL)}</code><div class="row"><button class="ghost" id="copy">複製玩家連結</button><span class="note" id="copyMsg" role="status"></span></div><p class="note">這是主持人頁，請勿分享此頁網址。</p></div></div>
-    <div class="g4">${ids.map(id=>card(id,G[id]?'<span class="tag y">✓ 已加入</span>':'<span class="tag n">等待加入…</span>')).join('')}</div>
-    <h3 style="margin-top:20px">關卡與計分</h3><table class="board-t"><thead><tr><th>關卡</th><th>時間</th><th>滿分</th></tr></thead><tbody>${STAGES.slice(1,6).map((s,i)=>`<tr><td>${s}</td><td>${durTxt(i+1).replace('⏱ ','')}</td><td>${[ '—',sortMax(FAM[0]),twMax(),twMax(),PTS.pick][i]}</td></tr>`).join('')}</tbody></table><p class="note">${RULES}</p>`;
+  if(sg===0)return `<section class="hero hhero"><div class="w">
+    <div><div class="kick">《麥肯錫最強問題解決法》第一、二章 實作遊戲</div><h1>圍爐大作戰</h1><div class="sub">先把問題端上桌</div>
+    ${flowHTML()}
+    <p>七步驟裡，<b>第一步「定義問題」是書中最強調、也最常被跳過的一步</b>：問題定義錯了，後面分析得再漂亮也是白做。今天每組扮演一個私銀家辦客戶的家庭，練習把「如何準備年菜？」定義清楚。</p>
+    ${GAME_LIST()}
+    <p style="font-size:14px">計分：${RULES}</p></div>
+    <div>${tableSVG()}</div></div></section>
+    <div class="link"><div class="note">玩家連結（傳給各組）</div><code>${esc(PLAYER_URL)}</code><button class="ghost" id="copy">複製玩家連結</button><span class="note" id="copyMsg" role="status"></span><span class="note">這是主持人頁，請勿分享此頁網址。</span></div>
+    <h3 style="margin-top:16px">加入狀況</h3>
+    <div class="g4">${ids.map(id=>card(id,G[id]?'<span class="tag y">✓ 已加入</span>':'<span class="tag n">等待加入…</span>')).join('')}</div>`;
   if(sg===1){
     const none=ids.filter(id=>ST.fam[id]==null);
     return `<h2>第一關：抽家庭</h2>${none.length?`<div class="row"><button class="ghost" id="drawAll">幫未抽的組抽（${none.map(i=>GN[i]).join('、')}）</button></div>`:''}
@@ -132,7 +134,7 @@ function dash(){
   const title=`<h2>${STAGES[sg].replace(' ','：')}</h2><div class="meta"><span>${durTxt(sg)}</span><span>${stagePts(sg,FAM[0])}</span></div>`;
   if(!ST.rev[sg])return title+playing(sg);
   const sl=TW_ST[sg];
-  const agg=sg===2?aggSort():sg===5?aggPick():aggTw(sl);
+  const agg=scoreSum(sg);
   const one=id=>sg===2?rvSort(id):sg===5?rvPick(id):rvTw(id,sl);
   return title+`<div class="revd">✓ 已揭曉答案，玩家畫面也同步顯示</div>`+agg+focusBar()+`<div class="rv ${focus?'one':''}">${shown().map(one).join('')}</div>`;
 }
@@ -148,7 +150,6 @@ function renderAll(){
   const y=scrollY;
   $('#main').innerHTML=dash()+`<div class="notes"><b>主持提示</b>　${NOTES[ST.stage]}</div>`;
   scrollTo(0,y);
-  if(ST.stage===0&&window.qrcode){try{const q=qrcode(0,'M');q.addData(PLAYER_URL);q.make();$('#qr').innerHTML=q.createSvgTag(5,2)}catch(e){}}
   tick();
 }
 function tick(){
